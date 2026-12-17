@@ -1,16 +1,16 @@
 'use strict';
 
+const path = require('node:path');
 const fs = require('node:fs');
 const { parse, formatFields } = require('./parser');
-
 const { encode, formatBytes } = require('./codec');
-
 const { run, dump } = require('./vm');
 
 const HELP = [
   'node src/cli.js asm input.asm output.bin [--test|--ir]',
   'node src/cli.js vm input.bin dump.csv start end',
 ].join('\n');
+const MAX_OPTIONS = 1;
 const RANGE_ARGS = 2;
 
 /** Транслирует исходный текст, сохраняет код и выводит размер. */
@@ -35,11 +35,12 @@ function interpret(input, output, range) {
 
 /** Проверяет аргументы перед запуском. */
 function main([command, input, output, ...options]) {
-  if (!input || !output || input === output) throw new Error(HELP);
+  if (!input || !output) throw new Error(HELP);
+  if (path.resolve(input) === path.resolve(output)) throw new Error(HELP);
   if (command === 'vm') return interpret(input, output, options);
   const [mode] = options;
   const valid = [undefined, '--test', '--ir'].includes(mode);
-  if (command !== 'asm' || !valid || options.length > 1) {
+  if (command !== 'asm' || !valid || options.length > MAX_OPTIONS) {
     throw new Error(HELP);
   }
   assemble(input, output, mode);
