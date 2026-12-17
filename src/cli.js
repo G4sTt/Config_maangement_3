@@ -3,12 +3,19 @@
 const fs = require('node:fs');
 const { parse, formatFields } = require('./parser');
 
+const { encode, formatBytes } = require('./codec');
+
 const HELP = 'node src/cli.js asm input.asm output.bin [--test|--ir]';
 
-/** Читает исходный файл и выводит поля для первого этапа. */
+/** Транслирует исходный текст, сохраняет код и выводит размер. */
 function assemble(input, output, mode) {
   const items = parse(fs.readFileSync(input, 'utf8'));
-  if (mode) items.forEach(item => console.log(formatFields(item)));
+  const blocks = items.map(encode);
+  const code = Buffer.concat(blocks);
+  fs.writeFileSync(output, code);
+  if (mode === '--ir') items.forEach(x => console.log(formatFields(x)));
+  if (mode === '--test') blocks.forEach(x => console.log(formatBytes(x)));
+  console.log(`Размер файла: ${code.length} байт`);
 }
 
 /** Проверяет аргументы перед запуском. */
