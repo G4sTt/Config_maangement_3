@@ -1,7 +1,8 @@
 'use strict';
 
-const { LAYOUT } = require('./isa');
+const { LAYOUT, instruction } = require('./isa');
 
+const OPCODE_BITS = 5;
 const BYTE_BITS = 8;
 
 /** Определяет длину команды с округлением вверх до целого байта. */
@@ -31,4 +32,22 @@ function formatBytes(bytes) {
   return Array.from(bytes, hex).join(', ');
 }
 
-module.exports = { encode, formatBytes };
+/** Читает одну команду, проверяя длину и биты заполнения. */
+function decode(code, pc) {
+  const opcode = code[pc] % (2 ** OPCODE_BITS);
+  const size = byteLength(opcode);
+  if (pc + size > code.length) {
+    throw new Error('Неполная команда на позиции ' + pc);
+  }
+  let word = code.readUIntLE(pc, size);
+  const values = LAYOUT[opcode].map(width => {
+    const base = 2 ** width;
+    const value = word % base;
+    word = Math.floor(word / base);
+    return value;
+  });
+  if (word) throw new Error('Ненулевые биты заполнения на позиции ' + pc);
+  return { item: instruction(opcode, values.slice(1)), size };
+}
+
+module.exports = { encode, formatBytes, decode };

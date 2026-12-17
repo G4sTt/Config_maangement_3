@@ -5,7 +5,13 @@ const { parse, formatFields } = require('./parser');
 
 const { encode, formatBytes } = require('./codec');
 
-const HELP = 'node src/cli.js asm input.asm output.bin [--test|--ir]';
+const { run, dump } = require('./vm');
+
+const HELP = [
+  'node src/cli.js asm input.asm output.bin [--test|--ir]',
+  'node src/cli.js vm input.bin dump.csv start end',
+].join('\n');
+const RANGE_ARGS = 2;
 
 /** Транслирует исходный текст, сохраняет код и выводит размер. */
 function assemble(input, output, mode) {
@@ -15,14 +21,25 @@ function assemble(input, output, mode) {
   fs.writeFileSync(output, code);
   if (mode === '--ir') items.forEach(x => console.log(formatFields(x)));
   if (mode === '--test') blocks.forEach(x => console.log(formatBytes(x)));
-  console.log(`Размер файла: ${code.length} байт`);
+  console.log(`Размер файла в байтах: ${code.length}`);
+}
+
+/** Запускает УВМ и записывает выбранный участок данных. */
+function interpret(input, output, range) {
+  if (range.length !== RANGE_ARGS || !range.every(x => /^\d+$/.test(x))) {
+    throw new Error(HELP);
+  }
+  const memory = run(fs.readFileSync(input));
+  fs.writeFileSync(output, dump(memory, ...range.map(Number)));
 }
 
 /** Проверяет аргументы перед запуском. */
 function main([command, input, output, ...options]) {
+  if (!input || !output || input === output) throw new Error(HELP);
+  if (command === 'vm') return interpret(input, output, options);
   const [mode] = options;
   const valid = [undefined, '--test', '--ir'].includes(mode);
-  if (command !== 'asm' || !output || !valid || options.length > 1) {
+  if (command !== 'asm' || !valid || options.length > 1) {
     throw new Error(HELP);
   }
   assemble(input, output, mode);
