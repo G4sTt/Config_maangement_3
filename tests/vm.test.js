@@ -31,3 +31,16 @@ test('Косвенный адрес и сумма базы со смещение
   assert.throws(() => evaluate('M[0]=4096\nM[1]=M[M[0]]'), /адрес/);
   assert.throws(() => evaluate('M[0]=4095\nM[M[0]+1]=M[2]'), /адрес/);
 });
+
+test('Корень записывается со смещением без усечения дроби', () => {
+  const memory = evaluate(fs.readFileSync('examples/sqrt.asm', 'utf8'));
+  assert.equal(memory[200], 0);
+  assert.equal(memory[202], 9);
+  assert.equal(memory[203], Math.SQRT2);
+  assert.equal(memory[100], 81);
+});
+
+test('Результат sqrt нельзя использовать как дробный адрес', () => {
+  const source = 'M[1]=2\nM[M[0]+3]=sqrt(M[1])\nM[4]=M[M[3]]';
+  assert.throws(() => evaluate(source), /адрес/);
+});

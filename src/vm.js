@@ -1,6 +1,6 @@
 'use strict';
 
-const { LOAD, READ, WRITE, MEMORY_SIZE } = require('./isa');
+const { LOAD, READ, WRITE, SQRT, MEMORY_SIZE } = require('./isa');
 const { decode } = require('./codec');
 
 /** Проверяет фактический адрес до обращения к памяти. */
@@ -23,8 +23,11 @@ function execute(memory, { A, B, C, D }) {
     case WRITE:
       memory[address(memory[B] + C)] = memory[D];
       break;
+    case SQRT:
+      memory[address(memory[D] + C)] = Math.sqrt(memory[B]);
+      break;
     default:
-      throw new Error('Операция пока не поддерживается: ' + A);
+      throw new Error('Неизвестная операция: ' + A);
   }
 }
 
